@@ -165,3 +165,60 @@ export interface AlertEvent {
   read_at_utc: string | null;
   read_by_user_id: string | null;
 }
+
+export type OperationSide = "BUY" | "SELL";
+export type CityContext = "LA_PAZ" | "APOLO" | "OTHER";
+export type KaratCode = "24K" | "22K" | "18K" | "14K" | "10K";
+
+export interface CommercialCalculatePayload {
+  operation_side: OperationSide;
+  city_context: CityContext;
+  weight_grams: string;
+  karat_code?: KaratCode | null;
+  measured_purity?: string | null;
+  margin_pct?: string | null;
+  exchange_rate_mode?: ExchangeRateMode | null;
+  notes?: string | null;
+}
+
+export interface CommercialCalculationOut {
+  quote_id: string;
+  spot_oz_usd: string;
+  operation_side: OperationSide;
+  city_context: CityContext;
+  weight_grams: string;
+  karat_code: string | null;
+  purity_factor_used: string;
+  purity_source: "THEORETICAL" | "MEASURED";
+  pure_equivalent_grams: string;
+  theoretical_gram_bob: string;
+  theoretical_gram_bob_exact: string;
+  base_total_bob: string;
+  margin_pct: string;
+  total_bob: string;
+  exchange_rate: ExchangeRateApplied;
+  is_stale: boolean;
+  freshness_status: FreshnessStatus;
+  captured_at_utc: string;
+}
+
+export interface SimulationOut {
+  id: string;
+  created_by_user_id: string;
+  operation_side: OperationSide;
+  city_context: CityContext;
+  weight_grams: string;
+  karat_code: string | null;
+  purity_factor_used: string;
+  purity_source: "THEORETICAL" | "MEASURED";
+  market_quote_id: string;
+  spot_oz_usd: string;
+  exchange_rate_type: ExchangeRateMode;
+  exchange_rate_used: string;
+  theoretical_gram_bob: string;
+  pure_equivalent_grams: string;
+  margin_pct: string;
+  total_bob: string;
+  notes: string | null;
+  created_at_utc: string;
+}

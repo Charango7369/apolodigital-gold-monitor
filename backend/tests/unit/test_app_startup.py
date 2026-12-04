@@ -32,3 +32,6 @@ def test_health_endpoint_and_routes_registered() -> None:
     assert "/api/v1/pricing/settings" in route_paths
     assert "/api/v1/alerts/rules" in route_paths
     assert "/api/v1/alerts/events" in route_paths
+    assert "/api/v1/commercial/calculate" in route_paths
+    assert "/api/v1/commercial/simulations" in route_paths
+    assert "/api/v1/commercial/simulations/export.csv" in route_paths

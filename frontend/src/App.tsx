@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { AlertsPage } from "./pages/AlertsPage";
+import { CommercialPage } from "./pages/CommercialPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ExchangeRatesPage } from "./pages/ExchangeRatesPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -42,6 +43,14 @@ export function App() {
             element={
               <ProtectedRoute>
                 <AlertsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/commercial"
+            element={
+              <ProtectedRoute>
+                <CommercialPage />
               </ProtectedRoute>
             }
           />
