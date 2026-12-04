@@ -33,5 +33,22 @@ services:
       postgres:
         condition: service_healthy
 
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: goldmonitor_worker
+    profiles: ["worker"]
+    command: ["python", "-m", "app.scheduler.worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://goldmonitor_app:dev_app_password@postgres:5432/goldmonitor
+      SCHEDULER_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:

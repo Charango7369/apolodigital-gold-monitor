@@ -34,10 +34,17 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
 
+    gold_quote_provider: Literal["goldapi_com", "goldapi_net"] = "goldapi_com"
+    goldapi_com_base_url: str = "https://api.gold-api.com"
     goldapi_base_url: str = "https://app.goldapi.net"
     goldapi_api_key: str = ""
     goldapi_timeout_seconds: float = 10.0
-    goldapi_monthly_quota_limit: int = 100
+    goldapi_monthly_quota_limit: int | None = None
+    gold_circuit_breaker_threshold: int = 3
+    gold_circuit_breaker_cooldown_seconds: int = 900
+
+    bcb_base_url: str = "https://www.bcb.gob.bo"
+    bcb_timeout_seconds: float = 15.0
 
     scheduler_enabled: bool = False
     poll_interval_minutes: int = 15

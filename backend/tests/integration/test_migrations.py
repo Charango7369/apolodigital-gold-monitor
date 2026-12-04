@@ -40,6 +40,12 @@ def test_alembic_upgrade_downgrade_cycle(pg_test_db: dict[str, str]) -> None:
             ).scalars().all()
             assert karats == ["24K", "22K", "18K", "14K", "10K"]
 
+            providers = conn.execute(
+                text("SELECT code FROM providers ORDER BY code")
+            ).scalars().all()
+            assert "goldapi_com" in providers
+            assert "bcb" in providers
+
         # Probar reversión limpia
         command.downgrade(cfg, "base")
         with engine.connect() as conn:

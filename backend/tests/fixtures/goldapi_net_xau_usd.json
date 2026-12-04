@@ -1,0 +1,11 @@
+{
+  "symbol": "XAUUSD",
+  "metal": "gold",
+  "currency": "USD",
+  "bid": 3724.78,
+  "ask": 3724.93,
+  "price": 3724.855,
+  "high": 3747.62,
+  "low": 3637.73,
+  "exchange": "exchangerate"
+}
