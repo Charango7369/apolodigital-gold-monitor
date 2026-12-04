@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.services.alert_service import AlertService
 from app.services.exchange_rate_service import ExchangeRateService
 from app.services.quote_ingestion_service import QuoteIngestionService, normalize_bucket_utc
 
@@ -43,6 +44,11 @@ def run_cycle() -> None:
         )
     except Exception as exc:
         logger.warning("bcb_sync_failed error=%s", exc)
+    try:
+        fired = AlertService().evaluate_all_tenants()
+        logger.info("alert_evaluation_cycle events_created=%s", fired)
+    except Exception as exc:
+        logger.warning("alert_evaluation_failed error=%s", exc)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -18,7 +18,22 @@ from app.services.quote_ingestion_service import QuoteIngestionService
 
 def test_pricing_conversion_tenant_rates_history_stats_and_rls_isolation(
     api_client: TestClient,
+    pg_test_db: dict[str, str],
 ) -> None:
+    from sqlalchemy import create_engine, text
+
+    owner_engine = create_engine(pg_test_db["migration_url"])
+    try:
+        with owner_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "TRUNCATE TABLE market_quotes, market_quote_fetches, "
+                    "official_exchange_rates CASCADE;"
+                )
+            )
+    finally:
+        owner_engine.dispose()
+
     # 1. Crear Platform Admin y sembrar BCB + 2 cotizaciones históricas
     admin_email = f"padmin_{uuid4().hex[:6]}@apolodigital.bo"
     with open_global_session() as session:

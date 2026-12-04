@@ -160,7 +160,22 @@ def test_ingestion_idempotency_unchanged_change_circuit_breaker_and_lock(
 
 def test_bcb_sync_manual_override_precedence_and_api_endpoints(
     api_client: TestClient,
+    pg_test_db: dict[str, str],
 ) -> None:
+    from sqlalchemy import create_engine, text
+
+    owner_engine = create_engine(pg_test_db["migration_url"])
+    try:
+        with owner_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "TRUNCATE TABLE market_quotes, market_quote_fetches, "
+                    "official_exchange_rates CASCADE;"
+                )
+            )
+    finally:
+        owner_engine.dispose()
+
     admin_email = f"padmin_{uuid4().hex[:6]}@apolodigital.bo"
     with open_global_session() as session:
         session.add(

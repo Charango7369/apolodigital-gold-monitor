@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
-import { Coins, LogOut, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { Bell, Coins, LogOut, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -42,6 +42,10 @@ export function Layout({ children }: { children: ReactNode }) {
               <Link to="/exchange-rates" className={navLinkClass("/exchange-rates")}>
                 <SlidersHorizontal className="h-4 w-4" />
                 Tipos de Cambio
+              </Link>
+              <Link to="/alerts" className={navLinkClass("/alerts")}>
+                <Bell className="h-4 w-4" />
+                Alertas
               </Link>
             </nav>
           </div>

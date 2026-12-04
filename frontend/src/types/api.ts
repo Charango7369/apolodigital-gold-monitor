@@ -129,3 +129,39 @@ export interface OfficialExchangeRate {
   ingestion_method: string;
   captured_at_utc: string;
 }
+
+export type AlertRuleType =
+  | "TARGET_PRICE"
+  | "PERCENT_CHANGE"
+  | "ABSOLUTE_CHANGE"
+  | "UPPER_THRESHOLD"
+  | "LOWER_THRESHOLD"
+  | "STALE_DATA"
+  | "FETCH_FAILURE";
+
+export interface AlertRule {
+  id: string;
+  name: string;
+  rule_type: AlertRuleType;
+  metric_unit: "USD_OZ" | "BOB_GRAM" | "PCT" | "COUNT";
+  purity_factor: string | null;
+  threshold_value: string;
+  hysteresis_value: string;
+  cooldown_minutes: number;
+  trigger_state: "ARMED" | "TRIGGERED";
+  is_enabled: boolean;
+  last_triggered_at_utc: string | null;
+  created_at: string;
+}
+
+export interface AlertEvent {
+  id: string;
+  rule_id: string;
+  market_quote_id: string | null;
+  triggered_value: string;
+  message: string;
+  triggered_at_utc: string;
+  is_read: boolean;
+  read_at_utc: string | null;
+  read_by_user_id: string | null;
+}

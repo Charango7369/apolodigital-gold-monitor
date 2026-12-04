@@ -1,20 +1,32 @@
 """Pruebas de migraciones Alembic (upgrade -> downgrade -> upgrade) en PostgreSQL real."""
 
+from uuid import uuid4
+
+import psycopg
 from sqlalchemy import create_engine, inspect, text
 
 from alembic import command
 from alembic.config import Config
+from tests.conftest import BACKEND_DIR, _get_admin_dsn
 
 
 def test_alembic_upgrade_downgrade_cycle(pg_test_db: dict[str, str]) -> None:
-    cfg = Config(pg_test_db["alembic_cfg_path"])
-    script_dir = str(pg_test_db["alembic_cfg_path"]).replace("alembic.ini", "alembic")
-    cfg.set_main_option("script_location", script_dir)
-    cfg.set_main_option("sqlalchemy.url", pg_test_db["migration_url"])
+    db_name = f"goldmonitor_mig_{uuid4().hex[:8]}"
+    admin_dsn = _get_admin_dsn()
+    host_db = admin_dsn.rsplit("/", 1)[0].split("@")[1]
+    mig_url = f"postgresql+psycopg://goldmonitor_owner:dev_owner_password@{host_db}/{db_name}"
 
-    engine = create_engine(pg_test_db["migration_url"])
+    with psycopg.connect(admin_dsn, autocommit=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute(f'CREATE DATABASE "{db_name}" OWNER goldmonitor_owner;')
+
+    cfg = Config(pg_test_db["alembic_cfg_path"])
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", mig_url)
+
+    engine = create_engine(mig_url)
     try:
-        # Verificar tablas y seeds tras upgrade inicial
+        command.upgrade(cfg, "head")
         with engine.connect() as conn:
             insp = inspect(conn)
             tables = set(insp.get_table_names())
@@ -33,6 +45,7 @@ def test_alembic_upgrade_downgrade_cycle(pg_test_db: dict[str, str]) -> None:
                 "tenant_alert_events",
                 "tenant_simulations",
                 "tenant_audit_logs",
+                "active_tenant_registry",
             }.issubset(tables)
 
             karats = conn.execute(
@@ -46,16 +59,24 @@ def test_alembic_upgrade_downgrade_cycle(pg_test_db: dict[str, str]) -> None:
             assert "goldapi_com" in providers
             assert "bcb" in providers
 
-        # Probar reversión limpia
+        # Reversión limpia hacia base y reaplicación hacia head
         command.downgrade(cfg, "base")
         with engine.connect() as conn:
-            insp = inspect(conn)
-            assert "tenants" not in set(insp.get_table_names())
+            assert "tenants" not in set(inspect(conn).get_table_names())
 
-        # Reaplicar hacia head
         command.upgrade(cfg, "head")
         with engine.connect() as conn:
-            insp = inspect(conn)
-            assert "tenants" in set(insp.get_table_names())
+            assert "tenants" in set(inspect(conn).get_table_names())
     finally:
         engine.dispose()
+        with psycopg.connect(admin_dsn, autocommit=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT pg_terminate_backend(pid)
+                    FROM pg_stat_activity
+                    WHERE datname = %s AND pid <> pg_backend_pid();
+                    """,
+                    (db_name,),
+                )
+                cur.execute(f'DROP DATABASE IF EXISTS "{db_name}";')
