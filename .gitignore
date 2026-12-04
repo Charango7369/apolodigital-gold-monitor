@@ -5,6 +5,10 @@
 *.pem
 *.key
 
+# Datos locales de desarrollo PostgreSQL
+.pgdata/
+.local/
+
 # Python
 __pycache__/
 *.py[cod]

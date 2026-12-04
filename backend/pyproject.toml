@@ -1,0 +1,18 @@
+[project]
+name = "apolodigital-gold-monitor-backend"
+version = "0.1.0"
+description = "Backend SaaS multiempresa para ApoloDigital Gold Monitor"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
