@@ -51,6 +51,15 @@ def _make_gold_service(
 def test_ingestion_idempotency_unchanged_change_circuit_breaker_and_lock(
     pg_test_db: dict[str, str],
 ) -> None:
+    from sqlalchemy import create_engine, text
+
+    owner_engine = create_engine(pg_test_db["migration_url"])
+    try:
+        with owner_engine.begin() as conn:
+            conn.execute(text("TRUNCATE TABLE market_quotes, market_quote_fetches CASCADE;"))
+    finally:
+        owner_engine.dispose()
+
     calls = [0]
     t0 = datetime(2026, 12, 4, 16, 4, 0, tzinfo=UTC)
     service = _make_gold_service(

@@ -26,3 +26,7 @@ def test_health_endpoint_and_routes_registered() -> None:
     assert "/api/v1/quotes/history" in route_paths
     assert "/api/v1/exchange-rates/official/latest" in route_paths
     assert "/api/v1/exchange-rates/official/manual" in route_paths
+    assert "/api/v1/pricing/current" in route_paths
+    assert "/api/v1/pricing/history" in route_paths
+    assert "/api/v1/pricing/exchange-rates" in route_paths
+    assert "/api/v1/pricing/settings" in route_paths
