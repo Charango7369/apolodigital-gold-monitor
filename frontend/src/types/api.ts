@@ -1,0 +1,131 @@
+export type TenantRole = "OWNER" | "ADMIN" | "ANALYST" | "VIEWER";
+export type ExchangeRateMode =
+  | "OFFICIAL_BCB"
+  | "MANUAL_TENANT"
+  | "CUSTOM_COMPANY"
+  | "REFERENTIAL";
+export type FreshnessStatus = "FRESH" | "MARKET_CLOSED" | "STALE";
+export type MarketStatus = "OPEN" | "WEEKEND_CLOSED";
+
+export interface TenantMembership {
+  tenant_id: string;
+  tenant_slug: string;
+  commercial_name: string;
+  city_focus: string;
+  role: TenantRole;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  active_tenant_id: string | null;
+  active_role: TenantRole | null;
+  memberships: TenantMembership[];
+}
+
+export interface CurrentUser {
+  user_id: string;
+  email: string;
+  full_name: string;
+  is_platform_admin: boolean;
+  active_tenant_id: string | null;
+  active_role: TenantRole | null;
+  memberships: TenantMembership[];
+}
+
+export interface KaratPrice {
+  code: string;
+  purity_factor: string;
+  is_measured: boolean;
+  price_bob_per_gram: string;
+  price_bob_per_gram_exact: string;
+}
+
+export interface ExchangeRateApplied {
+  rate_type: ExchangeRateMode;
+  rate_bob_per_usd: string;
+  source_label: string;
+  official_exchange_rate_id: string | null;
+  tenant_exchange_rate_id: string | null;
+}
+
+export interface CurrentPricingResponse {
+  quote_id: string;
+  symbol: string;
+  price_oz_usd: string;
+  bid_oz_usd: string | null;
+  ask_oz_usd: string | null;
+  gram_usd: string;
+  gram_usd_exact: string;
+  gram_bob_24k: string;
+  gram_bob_24k_exact: string;
+  exchange_rate: ExchangeRateApplied;
+  karat_breakdown: KaratPrice[];
+  age_seconds: number;
+  is_stale: boolean;
+  market_status: MarketStatus;
+  freshness_status: FreshnessStatus;
+  captured_at_utc: string;
+}
+
+export interface ConvertedHistoryPoint {
+  quote_id: string;
+  captured_at_utc: string;
+  price_oz_usd: string;
+  gram_usd: string;
+  gram_bob_24k: string;
+  change_abs_usd: string | null;
+  change_pct: string | null;
+}
+
+export interface PeriodStatistics {
+  sample_count: number;
+  min_oz_usd: string;
+  max_oz_usd: string;
+  avg_oz_usd: string;
+  min_gram_bob_24k: string;
+  max_gram_bob_24k: string;
+  avg_gram_bob_24k: string;
+  period_change_abs_usd: string;
+  period_change_pct: string;
+}
+
+export interface PricingHistoryResponse {
+  exchange_rate: ExchangeRateApplied;
+  statistics: PeriodStatistics;
+  points: ConvertedHistoryPoint[];
+}
+
+export interface TenantExchangeRate {
+  id: string;
+  rate_type: "REFERENTIAL" | "MANUAL_TENANT" | "CUSTOM_COMPANY";
+  label: string;
+  rate_bob_per_usd: string;
+  spread_pct: string | null;
+  effective_from_utc: string;
+  effective_to_utc: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface TenantExchangeRatesOverview {
+  default_exchange_rate_mode: ExchangeRateMode;
+  active_tenant_exchange_rate_id: string | null;
+  default_margin_buy_pct: string;
+  default_margin_sell_pct: string;
+  display_decimals_bob: number;
+  rates: TenantExchangeRate[];
+}
+
+export interface OfficialExchangeRate {
+  id: string;
+  source_code: string;
+  currency_pair: string;
+  effective_date: string;
+  official_rate: string;
+  buy_rate: string | null;
+  sell_rate: string | null;
+  table_number: string | null;
+  ingestion_method: string;
+  captured_at_utc: string;
+}
