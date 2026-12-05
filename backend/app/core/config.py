@@ -3,8 +3,16 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _normalize_psycopg_dsn(value: str) -> str:
+    if value.startswith("postgres://"):
+        return "postgresql+psycopg://" + value[len("postgres://") :]
+    if value.startswith("postgresql://"):
+        return "postgresql+psycopg://" + value[len("postgresql://") :]
+    return value
 
 
 class Settings(BaseSettings):
@@ -51,6 +59,13 @@ class Settings(BaseSettings):
     stale_threshold_seconds: int = 1800
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+
+    @field_validator("database_url", "database_migration_url", mode="before")
+    @classmethod
+    def _ensure_psycopg_driver(cls, v: object) -> object:
+        if isinstance(v, str):
+            return _normalize_psycopg_dsn(v)
+        return v
 
 
 @lru_cache(maxsize=1)
