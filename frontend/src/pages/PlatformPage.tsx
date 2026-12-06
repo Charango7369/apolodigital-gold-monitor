@@ -35,7 +35,16 @@ export function PlatformPage() {
 
   const [showCreate, setShowCreate] = useState(false);
   const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [commercialName, setCommercialName] = useState("");
+
+  const toSlug = (text: string) =>
+    text
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
   const [legalName, setLegalName] = useState("");
   const [cityFocus, setCityFocus] = useState<"La Paz" | "Apolo" | "Otro">("La Paz");
   const [planCode, setPlanCode] = useState<PlanCode>("PRO");
@@ -78,8 +87,9 @@ export function PlatformPage() {
     setError(null);
     setCreatedResult(null);
     try {
+      const normalizedSlug = toSlug(slug || commercialName);
       const res = await platformService.createTenant(token, {
-        slug,
+        slug: normalizedSlug,
         commercial_name: commercialName,
         legal_name: legalName || commercialName,
         city_focus: cityFocus,
@@ -89,6 +99,7 @@ export function PlatformPage() {
       });
       setCreatedResult(res);
       setSlug("");
+      setSlugTouched(false);
       setCommercialName("");
       setLegalName("");
       setOwnerName("");
@@ -264,16 +275,23 @@ export function PlatformPage() {
                 <div className="grid gap-3 md:grid-cols-3">
                   <input
                     required
-                    placeholder="slug (ej. mineria-apolo)"
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="Nombre comercial (ej. Giros Mapiri)"
+                    value={commercialName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCommercialName(val);
+                      if (!slugTouched) setSlug(toSlug(val));
+                    }}
                     className={inputClass}
                   />
                   <input
                     required
-                    placeholder="Nombre comercial"
-                    value={commercialName}
-                    onChange={(e) => setCommercialName(e.target.value)}
+                    placeholder="Slug URL (ej. giros-mapiri)"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setSlug(toSlug(e.target.value));
+                    }}
                     className={inputClass}
                   />
                   <input

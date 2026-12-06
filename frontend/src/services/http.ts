@@ -34,8 +34,20 @@ export async function apiRequest<T>(
     let message = `Error HTTP ${response.status}`;
     let code: string | undefined;
     try {
-      const errBody = (await response.json()) as { detail?: string; code?: string };
-      if (errBody.detail) message = errBody.detail;
+      const errBody = (await response.json()) as {
+        detail?: string | Array<{ msg?: string; loc?: Array<string | number> }>;
+        code?: string;
+      };
+      if (typeof errBody.detail === "string") {
+        message = errBody.detail;
+      } else if (Array.isArray(errBody.detail) && errBody.detail.length > 0) {
+        message = errBody.detail
+          .map((item) => {
+            const field = item.loc?.slice(1).join(".");
+            return field ? `${field}: ${item.msg ?? "valor inválido"}` : (item.msg ?? "Error");
+          })
+          .join(" · ");
+      }
       if (errBody.code) code = errBody.code;
     } catch {
       // Ignorar cuerpo no JSON
