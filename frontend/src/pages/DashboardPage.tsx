@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronDown, RefreshCw } from "lucide-react";
-import { GoldPriceChart } from "../charts/GoldPriceChart";
 import { FreshnessBadge } from "../components/FreshnessBadge";
 import { KaratTable } from "../components/KaratTable";
 import { Layout } from "../components/Layout";
@@ -11,12 +10,28 @@ import { ApiError } from "../services/http";
 import { pricingService } from "../services/pricingService";
 import type { CurrentPricingResponse, PricingHistoryResponse } from "../types/api";
 
+const GoldPriceChart = lazy(() =>
+  import("../charts/GoldPriceChart").then((m) => ({ default: m.GoldPriceChart })),
+);
+
+function readCachedPricing(tenantId: string | null | undefined): CurrentPricingResponse | null {
+  if (!tenantId) return null;
+  try {
+    const raw = localStorage.getItem(`apolo_last_pricing_${tenantId}`);
+    return raw ? (JSON.parse(raw) as CurrentPricingResponse) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function DashboardPage() {
   const { token, user, activeMembership } = useAuth();
   const { sunlight } = useSunlightMode();
   const navigate = useNavigate();
 
-  const [pricing, setPricing] = useState<CurrentPricingResponse | null>(null);
+  const [pricing, setPricing] = useState<CurrentPricingResponse | null>(() =>
+    readCachedPricing(user?.active_tenant_id),
+  );
   const [history, setHistory] = useState<PricingHistoryResponse | null>(null);
   const [measuredPurity, setMeasuredPurity] = useState("");
   const [showChartMobile, setShowChartMobile] = useState(false);
@@ -38,6 +53,13 @@ export function DashboardPage() {
       ]);
       setPricing(cur);
       setHistory(hist);
+      if (!purityParam) {
+        try {
+          localStorage.setItem(`apolo_last_pricing_${user.active_tenant_id}`, JSON.stringify(cur));
+        } catch {
+          // Ignorar errores de cuota de almacenamiento
+        }
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Error cargando datos del panel");
     } finally {
@@ -60,7 +82,7 @@ export function DashboardPage() {
   return (
     <Layout>
       <div className="space-y-4 md:space-y-6">
-        {loading && (
+        {loading && !pricing && (
           <div className={`${cardClass} p-8 text-center text-sm`} style={{ color: "var(--apolo-text-muted)" }}>
             Cargando cotización actual...
           </div>
@@ -75,7 +97,7 @@ export function DashboardPage() {
           </div>
         )}
 
-        {!loading && pricing && (
+        {pricing && (
           <>
             {pricing.is_stale && (
               <div
@@ -216,7 +238,15 @@ export function DashboardPage() {
                 <div className={`${showChartMobile ? "block" : "hidden"} md:block space-y-4`}>
                   {history && (
                     <>
-                      <GoldPriceChart points={history.points} />
+                      <Suspense
+                        fallback={
+                          <div className={`${cardClass} p-6 text-center text-xs`} style={{ color: "var(--apolo-text-muted)" }}>
+                            Cargando gráfico...
+                          </div>
+                        }
+                      >
+                        <GoldPriceChart points={history.points} />
+                      </Suspense>
                       <div className={`${cardClass} grid grid-cols-3 gap-3 text-center`}>
                         <div>
                           <p className="text-[11px] font-semibold uppercase" style={{ color: "var(--apolo-text-muted)" }}>
