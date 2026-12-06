@@ -67,6 +67,7 @@ export function PlatformPage() {
   const [resetMode, setResetMode] = useState<"auto" | "manual">("auto");
   const [manualPassword, setManualPassword] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState<{
     email: string;
     message: string;
@@ -509,6 +510,7 @@ export function PlatformPage() {
                       setResetTarget(u);
                       setResetMode("auto");
                       setManualPassword("");
+                      setResetError(null);
                       setError(null);
                     }}
                     className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 text-xs font-bold text-[#f0b429] transition hover:bg-amber-500/20"
@@ -548,6 +550,15 @@ export function PlatformPage() {
                 Usuario afectado: <strong>{resetTarget.full_name}</strong> ({resetTarget.email}).
                 Se cerrarán todas sus sesiones activas.
               </p>
+
+              {resetError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-500/60 bg-rose-500/15 p-2.5 text-xs font-semibold text-rose-400"
+                >
+                  {resetError}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -627,6 +638,7 @@ export function PlatformPage() {
                   onClick={async () => {
                     if (!token) return;
                     setResetBusy(true);
+                    setResetError(null);
                     setError(null);
                     try {
                       const res = await platformService.resetUserPassword(token, resetTarget.id, {
@@ -641,7 +653,7 @@ export function PlatformPage() {
                       setResetTarget(null);
                       await loadAll();
                     } catch (err) {
-                      setError(
+                      setResetError(
                         err instanceof ApiError
                           ? err.message
                           : "No se pudo restablecer la contraseña",
