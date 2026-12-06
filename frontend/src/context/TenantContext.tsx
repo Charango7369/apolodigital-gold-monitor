@@ -6,12 +6,14 @@ import type { CurrentSubscriptionResponse, TenantDetail } from "../types/api";
 interface TenantContextValue {
   tenant: TenantDetail | null;
   subscription: CurrentSubscriptionResponse | null;
+  isPlatformAdmin: boolean;
   refreshTenant: () => Promise<void>;
 }
 
 const TenantContext = createContext<TenantContextValue>({
   tenant: null,
   subscription: null,
+  isPlatformAdmin: false,
   refreshTenant: async () => undefined,
 });
 
@@ -44,7 +46,14 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   }, [refreshTenant]);
 
   return (
-    <TenantContext.Provider value={{ tenant, subscription, refreshTenant }}>
+    <TenantContext.Provider
+      value={{
+        tenant,
+        subscription,
+        isPlatformAdmin: Boolean(user?.is_platform_admin),
+        refreshTenant,
+      }}
+    >
       {children}
     </TenantContext.Provider>
   );

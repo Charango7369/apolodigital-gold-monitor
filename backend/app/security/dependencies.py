@@ -85,7 +85,16 @@ def require_platform_admin(
 ) -> TokenPayload:
     """Exige privilegio administrativo global de la plataforma."""
     if not principal.is_platform_admin:
-        raise AuthorizationError("Se requieren privilegios de administrador de plataforma")
+        raise AuthorizationError("Platform admin required")
+    return principal
+
+
+def get_current_platform_admin(
+    principal: Annotated[TokenPayload, Depends(get_current_principal)],
+) -> TokenPayload:
+    """Alias explícito para rutas /platform/* que valida is_platform_admin y usuario activo."""
+    if not principal.is_platform_admin:
+        raise AuthorizationError("Platform admin required")
     return principal
 
 
@@ -111,9 +120,17 @@ def get_current_tenant(
     assert principal.tenant_id is not None and principal.role is not None
     with open_tenant_session(principal.tenant_id) as session:
         tenant = session.get(Tenant, principal.tenant_id)
-        if tenant is None or not tenant.is_active or tenant.status != "ACTIVE":
-            raise AuthorizationError("La empresa está inactiva o suspendida")
-        if tenant.expires_at is not None and tenant.expires_at < datetime.now(UTC):
+        if tenant is None or tenant.deleted_at is not None:
+            raise AuthorizationError("Tenant suspended")
+        if (not tenant.is_active or tenant.status.upper() != "ACTIVE") and (
+            not principal.is_platform_admin
+        ):
+            raise AuthorizationError("Tenant suspended")
+        if (
+            tenant.expires_at is not None
+            and tenant.expires_at < datetime.now(UTC)
+            and not principal.is_platform_admin
+        ):
             raise AuthorizationError("La suscripción de la empresa ha expirado")
         return TenantContext(
             id=tenant.id,

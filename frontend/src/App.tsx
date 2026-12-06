@@ -25,6 +25,9 @@ const ExchangeRatesPage = lazy(() =>
 const HistoryPage = lazy(() =>
   import("./pages/HistoryPage").then((m) => ({ default: m.HistoryPage })),
 );
+const PlatformPage = lazy(() =>
+  import("./pages/PlatformPage").then((m) => ({ default: m.PlatformPage })),
+);
 const SelectTenantPage = lazy(() =>
   import("./pages/SelectTenantPage").then((m) => ({ default: m.SelectTenantPage })),
 );
@@ -97,6 +100,14 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <AdminTenantsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/platform"
+                element={
+                  <ProtectedRoute requireTenant={false}>
+                    <PlatformPage />
                   </ProtectedRoute>
                 }
               />

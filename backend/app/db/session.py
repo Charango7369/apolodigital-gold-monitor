@@ -23,6 +23,7 @@ def _reset_tenant_context_on_return(dbapi_connection: object, _connection_record
         try:
             cursor.execute("RESET app.current_tenant_id")
             cursor.execute("RESET app.current_user_id")
+            cursor.execute("RESET app.is_platform_admin")
         finally:
             cursor.close()
     finally:
@@ -90,6 +91,18 @@ def open_global_session() -> Generator[Session, None, None]:
     session = get_session_factory()()
     try:
         with session.begin():
+            yield session
+    finally:
+        session.close()
+
+
+@contextmanager
+def open_platform_session() -> Generator[Session, None, None]:
+    """Abre una sesión transaccional con bandera local app.is_platform_admin=true."""
+    session = get_session_factory()()
+    try:
+        with session.begin():
+            session.execute(text("SELECT set_config('app.is_platform_admin', 'true', true)"))
             yield session
     finally:
         session.close()

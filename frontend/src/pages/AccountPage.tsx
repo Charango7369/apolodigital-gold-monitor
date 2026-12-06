@@ -212,15 +212,15 @@ export function AccountPage() {
         {user?.is_platform_admin && (
           <button
             type="button"
-            onClick={() => navigate("/admin/tenants")}
+            onClick={() => navigate("/platform")}
             className={`${cardClass} flex min-h-[60px] w-full items-center justify-between text-left transition`}
           >
             <div className="flex items-center gap-3">
               <Shield className="h-5 w-5 text-[#f0b429]" />
               <div>
-                <p className="text-base font-bold">Panel Admin SaaS</p>
+                <p className="text-base font-bold">Panel SuperAdmin (/platform)</p>
                 <p className="text-xs" style={{ color: "var(--apolo-text-muted)" }}>
-                  Gestionar empresas, planes y suscripciones
+                  Gestionar empresas, planes, usuarios y auditoría global
                 </p>
               </div>
             </div>
