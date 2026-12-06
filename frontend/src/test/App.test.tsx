@@ -1,10 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { FreshnessBadge } from "../components/FreshnessBadge";
 import { KaratTable } from "../components/KaratTable";
+import { Layout } from "../components/Layout";
 import { LoginPage } from "../pages/LoginPage";
 import { AuthProvider } from "../context/AuthContext";
+import { ThemeProvider } from "../context/ThemeContext";
 
 describe("Gold Monitor Frontend Components", () => {
   it("renders explicit freshness states including STALE warning", () => {
@@ -57,5 +59,31 @@ describe("Gold Monitor Frontend Components", () => {
     expect(screen.getByLabelText("Correo electrónico")).toBeInTheDocument();
     expect(screen.getByLabelText("Contraseña")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+  });
+
+  it("renders mobile bottom navigation and toggles sunlight mode", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <MemoryRouter>
+            <Layout>
+              <div>Contenido de prueba</div>
+            </Layout>
+          </MemoryRouter>
+        </AuthProvider>
+      </ThemeProvider>,
+    );
+
+    const mobileNav = screen.getByRole("navigation", { name: "Navegación móvil" });
+    expect(mobileNav).toHaveTextContent("Inicio");
+    expect(mobileNav).toHaveTextContent("Simular");
+    expect(mobileNav).toHaveTextContent("Alertas");
+    expect(mobileNav).toHaveTextContent("Historial");
+    expect(mobileNav).toHaveTextContent("Cuenta");
+
+    const toggleBtn = screen.getByRole("button", { name: "Activar modo exterior bajo sol" });
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.dataset.theme).toBe("sunlight");
   });
 });

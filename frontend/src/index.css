@@ -1,1 +1,42 @@
 @import "tailwindcss";
+
+:root {
+  --apolo-bg-canvas: #0a1628;
+  --apolo-bg-surface: #0d2347;
+  --apolo-bg-elevated: #112b54;
+  --apolo-border: rgba(59, 130, 246, 0.24);
+  --apolo-text-primary: #ffffff;
+  --apolo-text-secondary: #c8deff;
+  --apolo-text-muted: #94a3b8;
+  --apolo-brand: #1a4fd6;
+  --apolo-brand-bright: #3b82f6;
+  --apolo-gold: #f0b429;
+  --apolo-gold-soft: #fbbf24;
+  --apolo-gold-text: #f0b429;
+}
+
+[data-theme="sunlight"] {
+  --apolo-bg-canvas: #f8fafc;
+  --apolo-bg-surface: #ffffff;
+  --apolo-bg-elevated: #f1f5f9;
+  --apolo-border: #94a3b8;
+  --apolo-text-primary: #0a1628;
+  --apolo-text-secondary: #1e293b;
+  --apolo-text-muted: #475569;
+  --apolo-brand: #1d4ed8;
+  --apolo-brand-bright: #1e40af;
+  --apolo-gold: #f0b429;
+  --apolo-gold-soft: #d97706;
+  --apolo-gold-text: #92400e;
+}
+
+body {
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+  background-color: var(--apolo-bg-canvas);
+  color: var(--apolo-text-primary);
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: "Syne", "DM Sans", system-ui, sans-serif;
+}
