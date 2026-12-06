@@ -105,7 +105,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </div>
             </Link>
 
-            <nav aria-label="Navegación escritorio" className="hidden items-center gap-1.5 md:flex">
+            <nav aria-label="Navegación escritorio" className="hidden items-center gap-1 md:flex">
               <Link to="/" className={desktopLinkClass(["/"])}>
                 Inicio
               </Link>
@@ -121,9 +121,19 @@ export function Layout({ children }: { children: ReactNode }) {
                 <Bell className="h-4 w-4" />
                 Alertas
               </Link>
-              <Link to="/exchange-rates" className={desktopLinkClass(["/exchange-rates"])}>
+              <Link
+                to="/exchange-rates"
+                className={`${desktopLinkClass(["/exchange-rates"])} whitespace-nowrap`}
+              >
                 <SlidersHorizontal className="h-4 w-4" />
-                Tipos de Cambio
+                Cambios
+              </Link>
+              <Link
+                to="/account"
+                className={desktopLinkClass(["/account", "/admin/tenants"])}
+              >
+                <User className="h-4 w-4" />
+                Cuenta
               </Link>
             </nav>
           </div>
