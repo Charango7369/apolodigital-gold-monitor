@@ -7,6 +7,7 @@ import { AlertsPage } from "./pages/AlertsPage";
 import { CommercialPage } from "./pages/CommercialPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ExchangeRatesPage } from "./pages/ExchangeRatesPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SelectTenantPage } from "./pages/SelectTenantPage";
 
@@ -45,7 +46,7 @@ export function App() {
               path="/history"
               element={
                 <ProtectedRoute>
-                  <CommercialPage />
+                  <HistoryPage />
                 </ProtectedRoute>
               }
             />

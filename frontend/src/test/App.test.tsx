@@ -5,6 +5,7 @@ import { FreshnessBadge } from "../components/FreshnessBadge";
 import { KaratTable } from "../components/KaratTable";
 import { Layout } from "../components/Layout";
 import { CommercialPage } from "../pages/CommercialPage";
+import { HistoryPage } from "../pages/HistoryPage";
 import { LoginPage } from "../pages/LoginPage";
 import { AuthProvider } from "../context/AuthContext";
 import { ThemeProvider } from "../context/ThemeContext";
@@ -175,6 +176,83 @@ describe("Gold Monitor Frontend Components", () => {
     await waitFor(() => {
       expect(screen.getByTestId("simulation-result")).toHaveTextContent("Bs 10842.92");
     });
+
+    localStorage.removeItem("goldmonitor_access_token");
+  });
+
+  it("renders HistoryPage mobile cards with search and filters", async () => {
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/auth/me")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: "u1",
+              email: "op@apolo.bo",
+              full_name: "Operador",
+              is_platform_admin: false,
+              active_tenant_id: "t1",
+              memberships: [
+                {
+                  tenant_id: "t1",
+                  tenant_slug: "apolo",
+                  commercial_name: "Apolo",
+                  city_focus: "La Paz",
+                  role: "OWNER",
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      if (url.includes("/commercial/simulations")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: "s1",
+                operation_side: "BUY",
+                city_context: "LA_PAZ",
+                weight_grams: "10.0000",
+                karat_code: "18K",
+                purity_factor_used: "0.7500",
+                pure_equivalent_grams: "7.5000",
+                spot_oz_usd_used: "3795.15",
+                exchange_rate_mode_used: "OFFICIAL_BCB",
+                exchange_rate_used: "12.090000",
+                theoretical_gram_bob: "1106.42",
+                margin_pct: "2.00",
+                total_bob: "10842.92",
+                notes: "Lote Don Carlos",
+                created_at_utc: "2026-12-05T12:00:00Z",
+              },
+            ]),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    localStorage.setItem("goldmonitor_access_token", "test-token");
+
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={["/history"]}>
+            <HistoryPage />
+          </MemoryRouter>
+        </AuthProvider>
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Bs 10842.92")).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText("Buscar simulaciones")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Compra" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Re-cotizar con precios actuales" })).toBeInTheDocument();
 
     localStorage.removeItem("goldmonitor_access_token");
   });

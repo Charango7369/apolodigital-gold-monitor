@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { Layout } from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
+import { useSunlightMode } from "../context/ThemeContext";
 import { ApiError } from "../services/http";
 import { pricingService } from "../services/pricingService";
 import type {
@@ -11,6 +13,7 @@ import type {
 
 export function ExchangeRatesPage() {
   const { token, activeRole } = useAuth();
+  const { sunlight } = useSunlightMode();
   const canEdit = activeRole === "OWNER" || activeRole === "ADMIN";
 
   const [official, setOfficial] = useState<OfficialExchangeRate | null>(null);
@@ -54,7 +57,7 @@ export function ExchangeRatesPage() {
       await pricingService.createTenantExchangeRate(token, {
         rate_type: rateType,
         label,
-        rate_bob_per_usd: rateValue,
+        rate_bob_per_usd: rateValue.replace(",", "."),
         activate: true,
       });
       setLabel("");
@@ -86,52 +89,78 @@ export function ExchangeRatesPage() {
     }
   };
 
+  const cardClass = sunlight
+    ? "rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm"
+    : "rounded-2xl border border-blue-500/25 bg-[#0d2347] p-4";
+
+  const inputClass = sunlight
+    ? "min-h-[52px] w-full rounded-xl border-2 border-slate-400 bg-white px-3.5 text-base text-[#0a1628]"
+    : "min-h-[52px] w-full rounded-xl border border-blue-400/30 bg-[#0a1628] px-3.5 text-base text-white";
+
   return (
     <Layout>
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-white">Tipos de Cambio y Preferencias</h1>
+      <div className="space-y-4">
+        <div className="flex items-center gap-2.5">
+          <SlidersHorizontal className="h-6 w-6 text-[#f0b429]" />
+          <h1 className="font-display text-xl font-extrabold md:text-2xl">
+            Tipos de Cambio y Preferencias
+          </h1>
+        </div>
 
         {message && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+          <div className="rounded-2xl border-2 border-emerald-500/50 bg-emerald-500/15 p-3.5 text-sm font-semibold text-emerald-400">
             {message}
           </div>
         )}
         {error && (
-          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div
+            role="alert"
+            className="rounded-2xl border-2 border-rose-500/60 bg-rose-500/15 p-3.5 text-sm font-semibold text-rose-400"
+          >
             {error}
           </div>
         )}
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-            <h2 className="text-sm font-semibold text-slate-200">
-              Tipo de Cambio Oficial (Banco Central de Bolivia)
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className={cardClass}>
+            <h2
+              className="text-xs font-bold uppercase tracking-wide"
+              style={{ color: "var(--apolo-text-muted)" }}
+            >
+              Oficial BCB
             </h2>
             {official ? (
-              <div className="mt-3 space-y-1 text-sm">
-                <p className="font-mono text-2xl font-bold text-amber-300">
-                  Bs {official.official_rate} / USD
+              <div className="mt-2 space-y-1">
+                <p
+                  className="font-mono text-3xl font-extrabold tabular-nums"
+                  style={{ color: "var(--apolo-gold-text)" }}
+                >
+                  Bs {official.official_rate} <span className="text-sm font-medium">/ USD</span>
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs" style={{ color: "var(--apolo-text-secondary)" }}>
                   Vigencia: {official.effective_date} · Fuente: {official.ingestion_method}
                   {official.table_number ? ` (Tabla ${official.table_number})` : ""}
                 </p>
               </div>
             ) : (
-              <p className="mt-2 text-xs text-slate-400">Aún no sincronizado.</p>
+              <p className="mt-2 text-sm" style={{ color: "var(--apolo-text-muted)" }}>
+                Aún no sincronizado.
+              </p>
             )}
           </div>
 
-          <form
-            onSubmit={(e) => void handleSaveSettings(e)}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-3"
-          >
-            <h2 className="text-sm font-semibold text-slate-200">Modo Activo de Empresa</h2>
+          <form onSubmit={(e) => void handleSaveSettings(e)} className={`${cardClass} space-y-3`}>
+            <h2
+              className="text-xs font-bold uppercase tracking-wide"
+              style={{ color: "var(--apolo-text-muted)" }}
+            >
+              Modo Activo de Empresa
+            </h2>
             <select
               disabled={!canEdit}
               value={mode}
               onChange={(e) => setMode(e.target.value as ExchangeRateMode)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className={inputClass}
             >
               <option value="OFFICIAL_BCB">Oficial BCB</option>
               <option value="CUSTOM_COMPANY">Personalizado de Empresa</option>
@@ -143,7 +172,7 @@ export function ExchangeRatesPage() {
                 disabled={!canEdit}
                 value={activeRateId}
                 onChange={(e) => setActiveRateId(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className={inputClass}
               >
                 <option value="">-- Última tasa activa del tipo --</option>
                 {overview.rates
@@ -158,7 +187,7 @@ export function ExchangeRatesPage() {
             {canEdit && (
               <button
                 type="submit"
-                className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400"
+                className="min-h-[52px] w-full rounded-xl bg-[#f0b429] px-4 text-base font-extrabold text-[#0a1628] transition hover:bg-[#fbbf24]"
               >
                 Guardar Preferencia
               </button>
@@ -167,12 +196,9 @@ export function ExchangeRatesPage() {
         </div>
 
         {canEdit && (
-          <form
-            onSubmit={(e) => void handleCreateRate(e)}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-5"
-          >
-            <h2 className="mb-3 text-sm font-semibold text-slate-200">
-              Registrar Nueva Tasa Privada de Empresa
+          <form onSubmit={(e) => void handleCreateRate(e)} className={`${cardClass} space-y-3`}>
+            <h2 className="font-display text-sm font-bold uppercase tracking-wide">
+              Registrar Nueva Tasa Privada
             </h2>
             <div className="grid gap-3 md:grid-cols-4">
               <select
@@ -182,7 +208,7 @@ export function ExchangeRatesPage() {
                     e.target.value as "CUSTOM_COMPANY" | "MANUAL_TENANT" | "REFERENTIAL",
                   )
                 }
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className={inputClass}
               >
                 <option value="CUSTOM_COMPANY">Personalizado</option>
                 <option value="MANUAL_TENANT">Manual</option>
@@ -194,56 +220,51 @@ export function ExchangeRatesPage() {
                 placeholder="Etiqueta (ej. Mesa La Paz)"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className={inputClass}
               />
               <input
-                type="number"
-                step="0.0001"
+                type="text"
+                inputMode="decimal"
                 required
-                placeholder="Bs/USD (ej. 13.50)"
+                placeholder="Ej. 12.15"
                 value={rateValue}
                 onChange={(e) => setRateValue(e.target.value)}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white"
+                className={`${inputClass} font-mono font-bold`}
               />
               <button
                 type="submit"
-                className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
+                className="min-h-[52px] rounded-xl bg-[#1a4fd6] px-4 text-base font-extrabold text-white transition hover:bg-[#3b82f6]"
               >
-                Registrar Tasa
+                Guardar y Activar
               </button>
             </div>
           </form>
         )}
 
-        {overview && (
-          <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-900 text-xs uppercase text-slate-400">
-                <tr>
-                  <th className="px-4 py-2.5">Tipo</th>
-                  <th className="px-4 py-2.5">Etiqueta</th>
-                  <th className="px-4 py-2.5">Valor (Bs/USD)</th>
-                  <th className="px-4 py-2.5">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800">
-                {overview.rates.map((r) => (
-                  <tr key={r.id}>
-                    <td className="px-4 py-2.5 font-mono text-xs text-slate-300">{r.rate_type}</td>
-                    <td className="px-4 py-2.5 text-white">{r.label}</td>
-                    <td className="px-4 py-2.5 font-mono text-amber-300">{r.rate_bob_per_usd}</td>
-                    <td className="px-4 py-2.5 text-xs">
-                      {r.is_active ? (
-                        <span className="text-emerald-400">Activa</span>
-                      ) : (
-                        <span className="text-slate-500">Histórica</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {overview && overview.rates.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="font-display text-sm font-bold uppercase tracking-wide opacity-85">
+              Tasas Privadas Registradas ({overview.rates.length})
+            </h2>
+            <div className="grid gap-3 md:grid-cols-2">
+              {overview.rates.map((r) => (
+                <div key={r.id} className={`${cardClass} flex items-center justify-between gap-3`}>
+                  <div>
+                    <p className="text-sm font-bold">{r.label}</p>
+                    <p className="text-xs" style={{ color: "var(--apolo-text-muted)" }}>
+                      {r.rate_type}
+                    </p>
+                  </div>
+                  <p
+                    className="font-mono text-xl font-extrabold tabular-nums"
+                    style={{ color: "var(--apolo-gold-text)" }}
+                  >
+                    Bs {r.rate_bob_per_usd}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </Layout>
