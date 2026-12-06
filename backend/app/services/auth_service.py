@@ -96,11 +96,17 @@ class AuthService:
         cutoff = datetime.now(UTC) - timedelta(minutes=_LOCKOUT_WINDOW_MINUTES)
 
         with open_global_session() as session:
+            user = self._user_repo.get_by_email(session, normalized_email)
+            effective_cutoff = (
+                max(cutoff, user.token_valid_after)
+                if (user is not None and user.token_valid_after is not None)
+                else cutoff
+            )
             failed_count = session.scalar(
                 select(func.count(LoginAttempt.id)).where(
                     LoginAttempt.email == normalized_email,
                     LoginAttempt.success.is_(False),
-                    LoginAttempt.attempted_at_utc >= cutoff,
+                    LoginAttempt.attempted_at_utc >= effective_cutoff,
                 )
             )
             if (failed_count or 0) >= _MAX_FAILED_ATTEMPTS:
@@ -117,7 +123,6 @@ class AuthService:
                     "Cuenta bloqueada temporalmente por demasiados intentos fallidos."
                 )
 
-            user = self._user_repo.get_by_email(session, normalized_email)
             if user is None or not user.is_active:
                 self._record_login_attempt(
                     session,

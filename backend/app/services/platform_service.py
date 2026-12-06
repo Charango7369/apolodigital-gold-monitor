@@ -7,12 +7,12 @@ from datetime import UTC, datetime
 from ipaddress import ip_address
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import AppError, ConflictError, NotFoundError
 from app.db.session import open_platform_session
-from app.models.global_models import LoginAttempt, PlatformAuditLog, RefreshToken, User
+from app.models.global_models import PlatformAuditLog, RefreshToken, User
 from app.models.tenant_models import (
     Tenant,
     TenantAlertRule,
@@ -542,12 +542,6 @@ class PlatformService:
                     RefreshToken.revoked_at.is_(None),
                 )
                 .values(revoked_at=now)
-            )
-            session.execute(
-                delete(LoginAttempt).where(
-                    LoginAttempt.email == user.email.lower(),
-                    LoginAttempt.success.is_(False),
-                )
             )
 
             audit_details = {
