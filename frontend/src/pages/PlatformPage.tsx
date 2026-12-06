@@ -3,6 +3,8 @@ import { Navigate } from "react-router-dom";
 import {
   Building2,
   Crown,
+  Eye,
+  EyeOff,
   FileText,
   KeyRound,
   LayoutDashboard,
@@ -66,6 +68,7 @@ export function PlatformPage() {
   const [resetTarget, setResetTarget] = useState<PlatformUser | null>(null);
   const [resetMode, setResetMode] = useState<"auto" | "manual">("auto");
   const [manualPassword, setManualPassword] = useState("");
+  const [showManualPassword, setShowManualPassword] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState<{
@@ -510,6 +513,7 @@ export function PlatformPage() {
                       setResetTarget(u);
                       setResetMode("auto");
                       setManualPassword("");
+                      setShowManualPassword(false);
                       setResetError(null);
                       setError(null);
                     }}
@@ -587,13 +591,27 @@ export function PlatformPage() {
 
               {resetMode === "manual" && (
                 <div className="space-y-2">
-                  <input
-                    type="password"
-                    placeholder="Nueva contraseña segura"
-                    value={manualPassword}
-                    onChange={(e) => setManualPassword(e.target.value)}
-                    className={inputClass}
-                  />
+                  <div className="relative">
+                    <input
+                      type={showManualPassword ? "text" : "password"}
+                      placeholder="Nueva contraseña segura"
+                      value={manualPassword}
+                      onChange={(e) => setManualPassword(e.target.value)}
+                      className={`${inputClass} pr-12`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowManualPassword((v) => !v)}
+                      aria-label={showManualPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg opacity-75 hover:opacity-100"
+                    >
+                      {showManualPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                   <ul className="space-y-0.5 text-[11px] opacity-80">
                     <li className={manualPassword.length >= 8 ? "text-emerald-400" : ""}>
                       • Mínimo 8 caracteres
