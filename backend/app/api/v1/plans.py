@@ -1,8 +1,9 @@
 """Router API v1 de planes SaaS, suscripciones, branding y administración global."""
 
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 
 from app.core.constants import ADMIN_ROLES
@@ -23,14 +24,17 @@ from app.schemas.plans import (
     TenantBrandingUpdateRequest,
     TenantSubscriptionOut,
 )
+from app.schemas.platform import AdminResetPasswordRequest, AdminResetPasswordResponse
 from app.schemas.tenants import TenantOut
 from app.security.dependencies import (
     TenantContext,
+    get_current_platform_admin,
     get_current_tenant,
     require_platform_admin,
     require_roles,
 )
 from app.security.jwt import TokenPayload
+from app.services.platform_service import PlatformService
 
 router = APIRouter(tags=["plans"])
 _require_tenant_admin = require_roles(*ADMIN_ROLES)
@@ -159,3 +163,22 @@ def admin_update_tenant_subscription(
         )
         session.flush()
         return AdminTenantSummaryOut.model_validate(tenant)
+
+
+@router.post(
+    "/admin/users/{user_id}/reset-password",
+    response_model=AdminResetPasswordResponse,
+)
+def admin_reset_user_password(
+    user_id: UUID,
+    payload: AdminResetPasswordRequest,
+    request: Request,
+    admin: Annotated[TokenPayload, Depends(get_current_platform_admin)],
+) -> AdminResetPasswordResponse:
+    """Restablece la contraseña de cualquier usuario en cualquier tenant (solo SuperAdmin)."""
+    return PlatformService().admin_reset_user_password(
+        admin,
+        user_id,
+        payload,
+        ip_raw=request.client.host if request.client else None,
+    )

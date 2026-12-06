@@ -1,10 +1,11 @@
 """Esquemas Pydantic v2 para el panel SuperAdmin de plataforma (/platform/*)."""
 
+import re
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 PlanLiteral = Literal["FREE", "BASIC", "PRO", "ENTERPRISE"]
 
@@ -118,3 +119,35 @@ class PlatformMetricsOut(BaseModel):
     total_users: int
     plan_distribution: dict[str, int]
     recent_audit_logs: list[PlatformAuditLogOut]
+
+
+class AdminResetPasswordRequest(BaseModel):
+    """Solicitud de restablecimiento de contraseña por SuperAdmin."""
+
+    new_password: str | None = Field(default=None, min_length=8, max_length=128)
+    tenant_id: UUID | None = None
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_password_complexity(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if len(value) < 8:
+            raise ValueError("La contraseña debe tener al menos 8 caracteres")
+        if not re.search(r"[A-Z]", value):
+            raise ValueError("La contraseña debe incluir al menos una letra mayúscula")
+        if not re.search(r"[a-z]", value):
+            raise ValueError("La contraseña debe incluir al menos una letra minúscula")
+        if not re.search(r"\d", value):
+            raise ValueError("La contraseña debe incluir al menos un número")
+        if not re.search(r"[^A-Za-z0-9]", value):
+            raise ValueError("La contraseña debe incluir al menos un carácter especial")
+        return value
+
+
+class AdminResetPasswordResponse(BaseModel):
+    """Respuesta estándar de restablecimiento de contraseña."""
+
+    success: bool = True
+    message: str = "Contraseña restablecida correctamente"
+    temporary_password: str | None = None

@@ -129,8 +129,21 @@ export const platformService = {
     });
   },
 
-  listUsers(token: string): Promise<PlatformUser[]> {
-    return apiRequest<PlatformUser[]>("/api/v1/platform/users", { token });
+  listUsers(token: string, tenantId?: string): Promise<PlatformUser[]> {
+    const qs = tenantId ? `?tenant_id=${encodeURIComponent(tenantId)}` : "";
+    return apiRequest<PlatformUser[]>(`/api/v1/platform/users${qs}`, { token });
+  },
+
+  resetUserPassword(
+    token: string,
+    userId: string,
+    payload: { new_password?: string | null; tenant_id?: string | null },
+  ): Promise<{ success: boolean; message: string; temporary_password?: string | null }> {
+    return apiRequest(`/api/v1/admin/users/${userId}/reset-password`, {
+      method: "POST",
+      token,
+      body: JSON.stringify(payload),
+    });
   },
 
   listAuditLogs(token: string, action?: string): Promise<PlatformAuditLog[]> {

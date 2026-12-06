@@ -24,6 +24,7 @@ class TokenPayload:
     is_platform_admin: bool
     jti: str
     token_type: str
+    token_version: int = 0
 
 
 def create_access_token(
@@ -33,6 +34,7 @@ def create_access_token(
     role: str | None,
     is_platform_admin: bool = False,
     token_type: str = "access",
+    token_version: int = 0,
     expires_minutes: int | None = None,
 ) -> str:
     """Emite un JWT firmado con identidad de usuario y tenant opcional."""
@@ -49,6 +51,7 @@ def create_access_token(
         "role": role,
         "adm": is_platform_admin,
         "type": token_type,
+        "tv": token_version,
         "jti": str(uuid4()),
         "iat": now,
         "exp": now + timedelta(minutes=ttl),
@@ -73,6 +76,7 @@ def decode_access_token(token: str) -> TokenPayload:
             is_platform_admin=bool(data.get("adm", False)),
             jti=str(data["jti"]),
             token_type=str(data.get("type", "access")),
+            token_version=int(data.get("tv", 0)),
         )
     except (InvalidTokenError, KeyError, ValueError) as exc:
         raise AuthenticationError("Token de acceso inválido o expirado") from exc

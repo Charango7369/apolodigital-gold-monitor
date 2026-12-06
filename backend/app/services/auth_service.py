@@ -168,6 +168,7 @@ class AuthService:
                 tenant_id=active_tenant_id,
                 role=active_role,
                 is_platform_admin=user.is_platform_admin,
+                token_version=user.token_version,
             )
             refresh_token = self._issue_refresh_token(
                 session,
@@ -222,6 +223,7 @@ class AuthService:
                 tenant_id=active_tenant_id,
                 role=active_role,
                 is_platform_admin=user.is_platform_admin,
+                token_version=user.token_version,
             )
             new_refresh = self._issue_refresh_token(
                 session,
@@ -275,6 +277,7 @@ class AuthService:
                 tenant_id=matched.tenant_id,
                 role=matched.role,
                 is_platform_admin=user.is_platform_admin,
+                token_version=user.token_version,
             )
             refresh_token = self._issue_refresh_token(
                 session,

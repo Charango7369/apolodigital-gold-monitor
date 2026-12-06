@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
-import { Building2, Crown, FileText, LayoutDashboard, Plus, Shield, Users } from "lucide-react";
+import {
+  Building2,
+  Crown,
+  FileText,
+  KeyRound,
+  LayoutDashboard,
+  Plus,
+  Shield,
+  Users,
+  X,
+} from "lucide-react";
 import { Layout } from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
 import { useTenant } from "../context/TenantContext";
@@ -52,6 +62,17 @@ export function PlatformPage() {
   const [ownerEmail, setOwnerEmail] = useState("");
   const [createdResult, setCreatedResult] = useState<PlatformTenantCreateResponse | null>(null);
 
+  const [userTenantFilter, setUserTenantFilter] = useState("");
+  const [resetTarget, setResetTarget] = useState<PlatformUser | null>(null);
+  const [resetMode, setResetMode] = useState<"auto" | "manual">("auto");
+  const [manualPassword, setManualPassword] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState<{
+    email: string;
+    message: string;
+    temporary_password?: string | null;
+  } | null>(null);
+
   const loadAll = useCallback(async () => {
     if (!token || !user?.is_platform_admin) return;
     setError(null);
@@ -59,7 +80,7 @@ export function PlatformPage() {
       const [m, t, u, p, l] = await Promise.all([
         platformService.getMetrics(token),
         platformService.listTenants(token, search.trim() || undefined),
-        platformService.listUsers(token),
+        platformService.listUsers(token, userTenantFilter || undefined),
         planService.listPlans(),
         platformService.listAuditLogs(token),
       ]);
@@ -71,7 +92,7 @@ export function PlatformPage() {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Error cargando módulo /platform");
     }
-  }, [token, user?.is_platform_admin, search]);
+  }, [token, user?.is_platform_admin, search, userTenantFilter]);
 
   useEffect(() => {
     void loadAll();
@@ -427,29 +448,214 @@ export function PlatformPage() {
         )}
 
         {tab === "users" && (
-          <div className="grid gap-3 md:grid-cols-2">
-            {users.map((u) => (
-              <article key={u.id} className={cardClass}>
-                <div className="flex items-center justify-between gap-2">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                aria-label="Filtrar usuarios por tenant"
+                value={userTenantFilter}
+                onChange={(e) => setUserTenantFilter(e.target.value)}
+                className={`${inputClass} max-w-sm`}
+              >
+                <option value="">Todos los tenants ({tenants.length})</option>
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.commercial_name} ({t.slug})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {resetSuccess && (
+              <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-500/15 p-4 text-sm">
+                <p className="font-bold text-emerald-400">
+                  {resetSuccess.message} ({resetSuccess.email})
+                </p>
+                {resetSuccess.temporary_password && (
+                  <p className="mt-1 font-mono text-xs">
+                    Nueva contraseña temporal:{" "}
+                    <strong>{resetSuccess.temporary_password}</strong>
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="grid gap-3 md:grid-cols-2">
+              {users.map((u) => (
+                <article key={u.id} className={`${cardClass} flex flex-col justify-between gap-3`}>
                   <div>
-                    <p className="font-bold">{u.full_name}</p>
-                    <p className="text-xs opacity-75">{u.email}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-bold">{u.full_name}</p>
+                        <p className="text-xs opacity-75">{u.email}</p>
+                      </div>
+                      {u.is_platform_admin && (
+                        <span className="rounded bg-[#f0b429] px-2 py-0.5 text-[10px] font-extrabold text-[#0a1628]">
+                          SUPERADMIN
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {u.memberships.map((m) => (
+                        <span key={m.tenant_id} className="rounded bg-black/20 px-2 py-1 text-[11px]">
+                          {m.commercial_name} ({m.role})
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  {u.is_platform_admin && (
-                    <span className="rounded bg-[#f0b429] px-2 py-0.5 text-[10px] font-extrabold text-[#0a1628]">
-                      SUPERADMIN
-                    </span>
-                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetTarget(u);
+                      setResetMode("auto");
+                      setManualPassword("");
+                      setError(null);
+                    }}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 text-xs font-bold text-[#f0b429] transition hover:bg-amber-500/20"
+                  >
+                    <KeyRound className="h-4 w-4" />
+                    Restablecer contraseña
+                  </button>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {resetTarget && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Restablecer contraseña"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+          >
+            <div className={`${cardClass} w-full max-w-md space-y-4`}>
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-base font-extrabold">
+                  Restablecer contraseña
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Cerrar modal"
+                  onClick={() => setResetTarget(null)}
+                  className="rounded-lg p-1.5 opacity-75 hover:opacity-100"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <p className="text-xs opacity-80">
+                Usuario afectado: <strong>{resetTarget.full_name}</strong> ({resetTarget.email}).
+                Se cerrarán todas sus sesiones activas.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setResetMode("auto")}
+                  className={`min-h-[44px] rounded-xl text-xs font-bold ${
+                    resetMode === "auto"
+                      ? "bg-[#1a4fd6] text-white"
+                      : "border border-blue-400/30 opacity-80"
+                  }`}
+                >
+                  Generar automática
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResetMode("manual")}
+                  className={`min-h-[44px] rounded-xl text-xs font-bold ${
+                    resetMode === "manual"
+                      ? "bg-[#1a4fd6] text-white"
+                      : "border border-blue-400/30 opacity-80"
+                  }`}
+                >
+                  Ingresar manual
+                </button>
+              </div>
+
+              {resetMode === "manual" && (
+                <div className="space-y-2">
+                  <input
+                    type="password"
+                    placeholder="Nueva contraseña segura"
+                    value={manualPassword}
+                    onChange={(e) => setManualPassword(e.target.value)}
+                    className={inputClass}
+                  />
+                  <ul className="space-y-0.5 text-[11px] opacity-80">
+                    <li className={manualPassword.length >= 8 ? "text-emerald-400" : ""}>
+                      • Mínimo 8 caracteres
+                    </li>
+                    <li className={/[A-Z]/.test(manualPassword) ? "text-emerald-400" : ""}>
+                      • Al menos una mayúscula
+                    </li>
+                    <li className={/[a-z]/.test(manualPassword) ? "text-emerald-400" : ""}>
+                      • Al menos una minúscula
+                    </li>
+                    <li className={/\d/.test(manualPassword) ? "text-emerald-400" : ""}>
+                      • Al menos un número
+                    </li>
+                    <li className={/[^A-Za-z0-9]/.test(manualPassword) ? "text-emerald-400" : ""}>
+                      • Al menos un carácter especial
+                    </li>
+                  </ul>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {u.memberships.map((m) => (
-                    <span key={m.tenant_id} className="rounded bg-black/20 px-2 py-1 text-[11px]">
-                      {m.commercial_name} ({m.role})
-                    </span>
-                  ))}
-                </div>
-              </article>
-            ))}
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setResetTarget(null)}
+                  className="min-h-[48px] flex-1 rounded-xl border border-slate-500/40 text-xs font-bold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    resetBusy ||
+                    (resetMode === "manual" &&
+                      !(
+                        manualPassword.length >= 8 &&
+                        /[A-Z]/.test(manualPassword) &&
+                        /[a-z]/.test(manualPassword) &&
+                        /\d/.test(manualPassword) &&
+                        /[^A-Za-z0-9]/.test(manualPassword)
+                      ))
+                  }
+                  onClick={async () => {
+                    if (!token) return;
+                    setResetBusy(true);
+                    setError(null);
+                    try {
+                      const res = await platformService.resetUserPassword(token, resetTarget.id, {
+                        new_password: resetMode === "manual" ? manualPassword : null,
+                        tenant_id: userTenantFilter || null,
+                      });
+                      setResetSuccess({
+                        email: resetTarget.email,
+                        message: res.message,
+                        temporary_password: res.temporary_password,
+                      });
+                      setResetTarget(null);
+                      await loadAll();
+                    } catch (err) {
+                      setError(
+                        err instanceof ApiError
+                          ? err.message
+                          : "No se pudo restablecer la contraseña",
+                      );
+                    } finally {
+                      setResetBusy(false);
+                    }
+                  }}
+                  className="min-h-[48px] flex-1 rounded-xl bg-[#f0b429] text-xs font-extrabold text-[#0a1628] disabled:opacity-50"
+                >
+                  {resetBusy ? "Aplicando..." : "Confirmar Reset"}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

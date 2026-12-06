@@ -1,25 +1,30 @@
 """Servicios transaccionales del módulo SuperAdmin de plataforma (/platform/*)."""
 
+import logging
 import secrets
+import string
 from datetime import UTC, datetime
 from ipaddress import ip_address
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import AppError, ConflictError, NotFoundError
 from app.db.session import open_platform_session
-from app.models.global_models import PlatformAuditLog, User
+from app.models.global_models import PlatformAuditLog, RefreshToken, User
 from app.models.tenant_models import (
     Tenant,
     TenantAlertRule,
+    TenantAuditLog,
     TenantPricingSetting,
     TenantSubscription,
     TenantUser,
 )
 from app.repositories.user_repository import UserRepository
 from app.schemas.platform import (
+    AdminResetPasswordRequest,
+    AdminResetPasswordResponse,
     PlatformAuditLogOut,
     PlatformMetricsOut,
     PlatformTenantCreateRequest,
@@ -40,6 +45,26 @@ def _normalize_ip(raw_ip: str | None) -> str | None:
         return str(ip_address(raw_ip))
     except ValueError:
         return None
+
+
+_logger = logging.getLogger(__name__)
+
+
+def _generate_compliant_password(length: int = 14) -> str:
+    upper = string.ascii_uppercase
+    lower = string.ascii_lowercase
+    digits = string.digits
+    special = "!@#$%^&*_-+="
+    all_chars = upper + lower + digits + special
+    chars = [
+        secrets.choice(upper),
+        secrets.choice(lower),
+        secrets.choice(digits),
+        secrets.choice(special),
+        *[secrets.choice(all_chars) for _ in range(max(length - 4, 4))],
+    ]
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)
 
 
 class PlatformService:
@@ -471,3 +496,94 @@ class PlatformService:
                 )
                 for entry in rows
             ]
+
+    def admin_reset_user_password(
+        self,
+        admin: TokenPayload,
+        target_user_id: UUID,
+        payload: AdminResetPasswordRequest,
+        *,
+        ip_raw: str | None = None,
+    ) -> AdminResetPasswordResponse:
+        now = datetime.now(UTC)
+        generated_temp: str | None = None
+        raw_password = payload.new_password
+        if raw_password is None:
+            generated_temp = _generate_compliant_password()
+            raw_password = generated_temp
+
+        normalized_ip = _normalize_ip(ip_raw)
+
+        with open_platform_session() as session:
+            user = session.get(User, target_user_id)
+            if user is None:
+                raise NotFoundError("Usuario no encontrado")
+
+            affected_tenant_id = payload.tenant_id
+            if affected_tenant_id is None:
+                affected_tenant_id = session.scalar(
+                    select(TenantUser.tenant_id)
+                    .where(
+                        TenantUser.user_id == user.id,
+                        TenantUser.is_active.is_(True),
+                    )
+                    .limit(1)
+                )
+
+            user.password_hash = hash_password(raw_password)
+            user.must_change_password = True
+            user.token_valid_after = now
+            user.token_version += 1
+
+            session.execute(
+                update(RefreshToken)
+                .where(
+                    RefreshToken.user_id == user.id,
+                    RefreshToken.revoked_at.is_(None),
+                )
+                .values(revoked_at=now)
+            )
+
+            audit_details = {
+                "usuario_afectado": str(user.id),
+                "email_afectado": user.email,
+                "tenant_afectado": str(affected_tenant_id) if affected_tenant_id else None,
+                "superadmin_responsable": str(admin.user_id),
+                "mode": "manual" if payload.new_password is not None else "generated",
+            }
+            session.add(
+                PlatformAuditLog(
+                    actor_user_id=admin.user_id,
+                    target_tenant_id=affected_tenant_id,
+                    action="PASSWORD_RESET",
+                    entity_type="users",
+                    entity_id=user.id,
+                    details_json=audit_details,
+                    ip_address=normalized_ip,
+                )
+            )
+            if affected_tenant_id is not None:
+                session.add(
+                    TenantAuditLog(
+                        tenant_id=affected_tenant_id,
+                        actor_user_id=admin.user_id,
+                        action="PASSWORD_RESET",
+                        entity_type="users",
+                        entity_id=user.id,
+                        after_state=audit_details,
+                        ip_address=normalized_ip,
+                    )
+                )
+
+            _logger.info(
+                "PASSWORD_RESET executed by superadmin=%s target_user=%s tenant=%s",
+                admin.user_id,
+                user.id,
+                affected_tenant_id,
+            )
+
+            return AdminResetPasswordResponse(
+                success=True,
+                message="Contraseña restablecida correctamente",
+                temporary_password=generated_temp,
+            )

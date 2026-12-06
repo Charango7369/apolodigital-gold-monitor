@@ -33,6 +33,8 @@ def get_current_principal(
         user = repo.get_by_id(session, payload.user_id)
         if user is None or not user.is_active:
             raise AuthenticationError("Usuario inactivo o inexistente")
+        if payload.token_version != user.token_version:
+            raise AuthenticationError("Sesión invalidada. Inicie sesión nuevamente.")
 
         if payload.tenant_id is not None:
             memberships = repo.list_active_memberships(session, user.id)
@@ -46,6 +48,7 @@ def get_current_principal(
                 is_platform_admin=user.is_platform_admin,
                 jti=payload.jti,
                 token_type=payload.token_type,
+                token_version=user.token_version,
             )
 
         return TokenPayload(
@@ -55,6 +58,7 @@ def get_current_principal(
             is_platform_admin=user.is_platform_admin,
             jti=payload.jti,
             token_type=payload.token_type,
+            token_version=user.token_version,
         )
 
 
