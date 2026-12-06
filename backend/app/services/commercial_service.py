@@ -21,6 +21,7 @@ from app.schemas.commercial import (
 )
 from app.schemas.pricing import ExchangeRateAppliedOut
 from app.services.commercial_math import calculate_commercial_quote, sanitize_csv_cell
+from app.services.plan_guard import get_history_cutoff
 from app.services.pricing_service import PricingService
 from app.services.staleness import evaluate_quote_freshness
 
@@ -199,6 +200,7 @@ class CommercialService:
         limit: int = 100,
     ) -> list[SimulationOut]:
         with open_tenant_session(tenant_id) as session:
+            cutoff = get_history_cutoff(session, tenant_id)
             rows = self._sim_repo.list_simulations(
                 session,
                 tenant_id=tenant_id,
@@ -206,6 +208,8 @@ class CommercialService:
                 city_context=city_context,
                 limit=limit,
             )
+            if cutoff is not None:
+                rows = [r for r in rows if r.created_at_utc >= cutoff]
             return [SimulationOut.model_validate(r) for r in rows]
 
     def export_simulations_csv(

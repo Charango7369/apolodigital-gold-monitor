@@ -6,6 +6,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import AppError, ConflictError, NotFoundError
 from app.db.session import open_tenant_session
+from app.models.global_models import PlatformAuditLog
+from app.models.tenant_models import TenantSubscription
 from app.repositories.audit_repository import AuditRepository
 from app.repositories.tenant_repository import TenantRepository
 from app.repositories.user_repository import UserRepository
@@ -20,6 +22,7 @@ from app.schemas.tenants import (
 )
 from app.security.jwt import TokenPayload
 from app.security.passwords import hash_password
+from app.services.plan_guard import enforce_user_limit
 
 
 class TenantService:
@@ -52,6 +55,15 @@ class TenantService:
                     legal_name=payload.legal_name,
                     commercial_name=payload.commercial_name,
                     city_focus=payload.city_focus,
+                    plan_code=payload.plan_code,
+                )
+                session.add(
+                    TenantSubscription(
+                        tenant_id=tenant.id,
+                        plan_code=payload.plan_code,
+                        status="ACTIVE",
+                        created_by_user_id=actor.user_id,
+                    )
                 )
 
                 owner = self._user_repo.get_by_email(session, payload.owner_email)
@@ -85,8 +97,20 @@ class TenantService:
                         "slug": tenant.slug,
                         "commercial_name": tenant.commercial_name,
                         "owner_email": owner.email,
+                        "plan_code": tenant.plan_code,
                     },
                     ip_address=ip_address,
+                )
+                session.add(
+                    PlatformAuditLog(
+                        actor_user_id=actor.user_id,
+                        target_tenant_id=tenant.id,
+                        action="TENANT_CREATED",
+                        entity_type="tenants",
+                        entity_id=tenant.id,
+                        details_json={"slug": tenant.slug, "plan_code": tenant.plan_code},
+                        ip_address=ip_address,
+                    )
                 )
                 return TenantOut.model_validate(tenant)
         except IntegrityError as exc:
@@ -132,6 +156,7 @@ class TenantService:
         tenant_id = actor.tenant_id
 
         with open_tenant_session(tenant_id) as session:
+            enforce_user_limit(session, tenant_id)
             user = self._user_repo.get_by_email(session, payload.email)
             if user is None:
                 if not payload.password:

@@ -1,15 +1,20 @@
 """Dependencias FastAPI de autenticación, resolución de tenant y control RBAC."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.exceptions import AuthenticationError, AuthorizationError
-from app.db.session import open_global_session
+from app.db.session import open_global_session, open_tenant_session
+from app.models.tenant_models import Tenant
 from app.repositories.user_repository import UserRepository
 from app.security.jwt import TokenPayload, decode_access_token
+from app.services.plan_guard import PlanFeature, check_plan_feature
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -82,3 +87,55 @@ def require_platform_admin(
     if not principal.is_platform_admin:
         raise AuthorizationError("Se requieren privilegios de administrador de plataforma")
     return principal
+
+
+@dataclass(frozen=True, slots=True)
+class TenantContext:
+    """Contexto resuelto del tenant activo para el usuario autenticado."""
+
+    id: UUID
+    slug: str
+    commercial_name: str
+    city_focus: str
+    status: str
+    plan_code: str
+    logo_url: str | None
+    expires_at: datetime | None
+    role: str
+
+
+def get_current_tenant(
+    principal: Annotated[TokenPayload, Depends(require_tenant_context)],
+) -> TenantContext:
+    """Resuelve automáticamente el tenant activo del usuario autenticado y valida vigencia."""
+    assert principal.tenant_id is not None and principal.role is not None
+    with open_tenant_session(principal.tenant_id) as session:
+        tenant = session.get(Tenant, principal.tenant_id)
+        if tenant is None or not tenant.is_active or tenant.status != "ACTIVE":
+            raise AuthorizationError("La empresa está inactiva o suspendida")
+        if tenant.expires_at is not None and tenant.expires_at < datetime.now(UTC):
+            raise AuthorizationError("La suscripción de la empresa ha expirado")
+        return TenantContext(
+            id=tenant.id,
+            slug=tenant.slug,
+            commercial_name=tenant.commercial_name,
+            city_focus=tenant.city_focus,
+            status=tenant.status,
+            plan_code=tenant.plan_code,
+            logo_url=tenant.logo_url,
+            expires_at=tenant.expires_at,
+            role=principal.role,
+        )
+
+
+def require_plan_feature(feature: PlanFeature) -> Callable[[TenantContext], TenantContext]:
+    """Dependencia FastAPI que valida que el plan del tenant habilite la función solicitada."""
+
+    def _checker(
+        tenant: Annotated[TenantContext, Depends(get_current_tenant)],
+    ) -> TenantContext:
+        with open_tenant_session(tenant.id) as session:
+            check_plan_feature(session, tenant.id, feature)
+        return tenant
+
+    return _checker

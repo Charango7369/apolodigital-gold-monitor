@@ -63,6 +63,28 @@ class ConflictError(AppError):
         )
 
 
+class RateLimitError(AppError):
+    """Límite de intentos o peticiones excedido."""
+
+    def __init__(self, message: str = "Demasiados intentos. Intente nuevamente más tarde.") -> None:
+        super().__init__(
+            message=message,
+            code="rate_limit_exceeded",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+
+class PlanLimitError(AppError):
+    """Cuota o función restringida por el plan de suscripción del tenant."""
+
+    def __init__(self, message: str = "Límite de plan alcanzado") -> None:
+        super().__init__(
+            message=message,
+            code="plan_limit_exceeded",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Registra manejadores globales para respuestas JSON uniformes."""
 

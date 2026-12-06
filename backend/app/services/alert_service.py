@@ -19,6 +19,7 @@ from app.schemas.alerts import (
     AlertRuleUpdateRequest,
 )
 from app.services.alert_evaluator import AlertEvaluationContext, evaluate_alert_rule
+from app.services.plan_guard import enforce_alert_limit
 from app.services.pricing_math import compute_gram_bob, compute_gram_usd
 from app.services.staleness import evaluate_quote_freshness
 
@@ -55,6 +56,7 @@ class AlertService:
         ip_address: str | None = None,
     ) -> AlertRuleOut:
         with open_tenant_session(tenant_id) as session:
+            enforce_alert_limit(session, tenant_id)
             rule = self._alert_repo.create_rule(
                 session,
                 tenant_id=tenant_id,

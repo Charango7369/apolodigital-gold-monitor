@@ -2,12 +2,16 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
+import { TenantProvider } from "./context/TenantContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 
 const AccountPage = lazy(() =>
   import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })),
+);
+const AdminTenantsPage = lazy(() =>
+  import("./pages/AdminTenantsPage").then((m) => ({ default: m.AdminTenantsPage })),
 );
 const AlertsPage = lazy(() =>
   import("./pages/AlertsPage").then((m) => ({ default: m.AlertsPage })),
@@ -43,7 +47,8 @@ export function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
+        <TenantProvider>
+          <BrowserRouter>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
@@ -88,6 +93,14 @@ export function App() {
                 }
               />
               <Route
+                path="/admin/tenants"
+                element={
+                  <ProtectedRoute>
+                    <AdminTenantsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/exchange-rates"
                 element={
                   <ProtectedRoute>
@@ -115,6 +128,7 @@ export function App() {
             </Routes>
           </Suspense>
         </BrowserRouter>
+        </TenantProvider>
       </AuthProvider>
     </ThemeProvider>
   );

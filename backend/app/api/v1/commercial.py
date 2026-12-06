@@ -12,7 +12,12 @@ from app.schemas.commercial import (
     CommercialCalculationOut,
     SimulationOut,
 )
-from app.security.dependencies import require_roles, require_tenant_context
+from app.security.dependencies import (
+    TenantContext,
+    require_plan_feature,
+    require_roles,
+    require_tenant_context,
+)
 from app.security.jwt import TokenPayload
 from app.services.commercial_service import CommercialService
 
@@ -74,14 +79,13 @@ def list_simulations(
 
 @router.get("/simulations/export.csv")
 def export_simulations_csv(
-    principal: Annotated[TokenPayload, Depends(require_tenant_context)],
+    tenant: Annotated[TenantContext, Depends(require_plan_feature("excel_export"))],
     operation_side: Annotated[Literal["BUY", "SELL"] | None, Query()] = None,
     city_context: Annotated[Literal["LA_PAZ", "APOLO", "OTHER"] | None, Query()] = None,
 ) -> Response:
     """Exporta las simulaciones comerciales de la empresa activa en formato CSV."""
-    assert principal.tenant_id is not None
     csv_body = CommercialService().export_simulations_csv(
-        tenant_id=principal.tenant_id,
+        tenant_id=tenant.id,
         operation_side=operation_side,
         city_context=city_context,
     )

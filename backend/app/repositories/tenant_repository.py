@@ -30,6 +30,7 @@ class TenantRepository:
         legal_name: str,
         commercial_name: str,
         city_focus: str,
+        plan_code: str = "PRO",
     ) -> Tenant:
         tenant = Tenant(
             id=tenant_id,
@@ -37,6 +38,8 @@ class TenantRepository:
             legal_name=legal_name.strip(),
             commercial_name=commercial_name.strip(),
             city_focus=city_focus,
+            plan_code=plan_code,
+            status="ACTIVE",
             is_active=True,
         )
         session.add(tenant)

@@ -14,6 +14,7 @@ import {
   User,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useTenant } from "../context/TenantContext";
 import { useSunlightMode } from "../context/ThemeContext";
 
 const MOBILE_TABS = [
@@ -26,6 +27,7 @@ const MOBILE_TABS = [
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, activeMembership, activeRole, switchTenant, logout } = useAuth();
+  const { tenant } = useTenant();
   const { sunlight, toggleSunlight } = useSunlightMode();
   const location = useLocation();
   const navigate = useNavigate();
@@ -75,20 +77,29 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:h-16">
           <div className="flex items-center gap-5">
             <Link to="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f0b429] text-[#0a1628]">
-                <Coins className="h-5 w-5" />
-              </span>
+              {tenant?.logo_url ? (
+                <img
+                  src={tenant.logo_url}
+                  alt={tenant.commercial_name}
+                  className="h-9 w-9 rounded-xl object-cover"
+                />
+              ) : (
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f0b429] text-[#0a1628]">
+                  <Coins className="h-5 w-5" />
+                </span>
+              )}
               <div className="leading-tight">
                 <span className="font-display block text-sm font-extrabold tracking-tight md:text-base">
-                  ApoloDigital{" "}
+                  {tenant?.commercial_name ?? "ApoloDigital"}{" "}
                   <span style={{ color: "var(--apolo-gold-text)" }}>Gold Monitor</span>
                 </span>
-                {activeMembership && (
+                {(tenant || activeMembership) && (
                   <span
                     className="block text-[11px] font-medium md:hidden"
                     style={{ color: "var(--apolo-text-muted)" }}
                   >
-                    {activeMembership.commercial_name} · {activeMembership.city_focus}
+                    {tenant?.plan_code ? `Plan ${tenant.plan_code} · ` : ""}
+                    {activeMembership?.city_focus ?? tenant?.city_focus}
                   </span>
                 )}
               </div>
@@ -169,6 +180,18 @@ export function Layout({ children }: { children: ReactNode }) {
                     {activeMembership.commercial_name} · {activeMembership.city_focus}
                   </span>
                 )
+              )}
+
+              {tenant?.plan_code && (
+                <span
+                  className="rounded-lg border px-2 py-1 font-mono text-xs font-bold"
+                  style={{
+                    borderColor: "var(--apolo-border)",
+                    color: "var(--apolo-text-secondary)",
+                  }}
+                >
+                  {tenant.plan_code}
+                </span>
               )}
 
               {activeRole && (

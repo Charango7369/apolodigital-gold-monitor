@@ -36,6 +36,12 @@ class Tenant(Base):
     legal_name: Mapped[str] = mapped_column(String(200), nullable=False)
     commercial_name: Mapped[str] = mapped_column(String(200), nullable=False)
     city_focus: Mapped[str] = mapped_column(String(64), nullable=False, default="La Paz")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="ACTIVE")
+    plan_code: Mapped[str] = mapped_column(
+        String(24), ForeignKey("plan_catalog.code"), nullable=False, default="PRO"
+    )
+    logo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -297,5 +303,31 @@ class TenantAuditLog(Base):
     after_state: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     ip_address: Mapped[str | None] = mapped_column(INET, nullable=True)
     created_at_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class TenantSubscription(Base):
+    """Historial de suscripciones y cambios de plan por empresa bajo RLS."""
+
+    __tablename__ = "tenant_subscriptions"
+    __table_args__ = (Index("ix_tenant_subscriptions_tenant", "tenant_id", "starts_at"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False
+    )
+    plan_code: Mapped[str] = mapped_column(
+        String(24), ForeignKey("plan_catalog.code"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="ACTIVE")
+    starts_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by_user_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

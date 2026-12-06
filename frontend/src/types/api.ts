@@ -17,6 +17,7 @@ export interface TenantMembership {
 
 export interface TokenResponse {
   access_token: string;
+  refresh_token?: string | null;
   token_type: string;
   active_tenant_id: string | null;
   active_role: TenantRole | null;
@@ -221,4 +222,56 @@ export interface SimulationOut {
   total_bob: string;
   notes: string | null;
   created_at_utc: string;
+}
+
+export type PlanCode = "FREE" | "BASIC" | "PRO" | "ENTERPRISE";
+
+export interface PlanCatalog {
+  code: PlanCode;
+  name: string;
+  max_users: number | null;
+  max_alerts: number | null;
+  history_days: number | null;
+  excel_export_enabled: boolean;
+  api_access_enabled: boolean;
+  whatsapp_enabled: boolean;
+  advanced_api_enabled: boolean;
+  custom_integrations_enabled: boolean;
+  priority_support: boolean;
+}
+
+export interface CurrentSubscriptionResponse {
+  tenant_id: string;
+  plan: PlanCatalog;
+  status: string;
+  expires_at: string | null;
+  users_used: number;
+  alerts_used: number;
+}
+
+export interface TenantDetail {
+  id: string;
+  slug: string;
+  legal_name: string;
+  commercial_name: string;
+  city_focus: string;
+  status: string;
+  plan_code: PlanCode;
+  logo_url: string | null;
+  expires_at: string | null;
+  is_active: boolean;
+}
+
+export interface AdminTenantSummary {
+  id: string;
+  slug: string;
+  legal_name: string;
+  commercial_name: string;
+  city_focus: string;
+  status: string;
+  plan_code: PlanCode;
+  logo_url: string | null;
+  expires_at: string | null;
+  is_active: boolean;
+  created_at: string;
 }

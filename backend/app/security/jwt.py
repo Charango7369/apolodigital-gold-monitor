@@ -1,5 +1,7 @@
 """Emisión y validación de tokens JWT para sesión y contexto de tenant."""
 
+import hashlib
+import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -74,3 +76,15 @@ def decode_access_token(token: str) -> TokenPayload:
         )
     except (InvalidTokenError, KeyError, ValueError) as exc:
         raise AuthenticationError("Token de acceso inválido o expirado") from exc
+
+
+def generate_refresh_token() -> tuple[str, str]:
+    """Genera un refresh token opaco y su hash SHA-256 para almacenamiento seguro."""
+    raw_token = secrets.token_urlsafe(48)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    return raw_token, token_hash
+
+
+def hash_refresh_token(raw_token: str) -> str:
+    """Calcula el hash SHA-256 de un refresh token recibido."""
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()

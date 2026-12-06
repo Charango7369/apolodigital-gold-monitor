@@ -18,6 +18,7 @@ class TenantCreateRequest(BaseModel):
     owner_email: EmailStr
     owner_full_name: str = Field(min_length=2, max_length=160)
     owner_password: str = Field(min_length=10, max_length=128)
+    plan_code: Literal["FREE", "BASIC", "PRO", "ENTERPRISE"] = "PRO"
 
 
 class TenantOut(BaseModel):
@@ -30,6 +31,10 @@ class TenantOut(BaseModel):
     legal_name: str
     commercial_name: str
     city_focus: str
+    status: str = "ACTIVE"
+    plan_code: str = "PRO"
+    logo_url: str | None = None
+    expires_at: datetime | None = None
     is_active: bool
     created_at: datetime
 

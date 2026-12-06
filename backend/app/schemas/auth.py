@@ -27,10 +27,23 @@ class TokenResponse(BaseModel):
     """Respuesta de emisión de token de sesión."""
 
     access_token: str
+    refresh_token: str | None = None
     token_type: str = "bearer"
     active_tenant_id: UUID | None
     active_role: str | None
     memberships: list[TenantMembershipOut]
+
+
+class RefreshTokenRequest(BaseModel):
+    """Solicitud de rotación de refresh token."""
+
+    refresh_token: str = Field(min_length=16, max_length=256)
+
+
+class LogoutRequest(BaseModel):
+    """Solicitud opcional de revocación explícita de refresh token."""
+
+    refresh_token: str | None = Field(default=None, max_length=256)
 
 
 class SwitchTenantRequest(BaseModel):
