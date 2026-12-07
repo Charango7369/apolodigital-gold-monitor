@@ -64,7 +64,9 @@ def create_simulation(
 def list_simulations(
     principal: Annotated[TokenPayload, Depends(require_tenant_context)],
     operation_side: Annotated[Literal["BUY", "SELL"] | None, Query()] = None,
-    city_context: Annotated[Literal["LA_PAZ", "APOLO", "OTHER"] | None, Query()] = None,
+    city_context: Annotated[
+        Literal["LA_PAZ", "APOLO", "MAPIRI", "GUANAY", "TEOPONTE", "OTHER"] | None, Query()
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
 ) -> list[SimulationOut]:
     """Lista las simulaciones comerciales de la empresa activa."""
@@ -81,7 +83,9 @@ def list_simulations(
 def export_simulations_csv(
     tenant: Annotated[TenantContext, Depends(require_plan_feature("excel_export"))],
     operation_side: Annotated[Literal["BUY", "SELL"] | None, Query()] = None,
-    city_context: Annotated[Literal["LA_PAZ", "APOLO", "OTHER"] | None, Query()] = None,
+    city_context: Annotated[
+        Literal["LA_PAZ", "APOLO", "MAPIRI", "GUANAY", "TEOPONTE", "OTHER"] | None, Query()
+    ] = None,
 ) -> Response:
     """Exporta las simulaciones comerciales de la empresa activa en formato CSV."""
     csv_body = CommercialService().export_simulations_csv(

@@ -23,8 +23,16 @@ export function CommercialPage() {
   const { sunlight } = useSunlightMode();
   const canSave = activeRole === "OWNER" || activeRole === "ADMIN" || activeRole === "ANALYST";
 
-  const defaultCity: CityContext =
-    activeMembership?.city_focus?.toUpperCase().includes("APOLO") ? "APOLO" : "LA_PAZ";
+  const focusUpper = (activeMembership?.city_focus ?? "").toUpperCase();
+  const defaultCity: CityContext = focusUpper.includes("APOLO")
+    ? "APOLO"
+    : focusUpper.includes("MAPIRI")
+      ? "MAPIRI"
+      : focusUpper.includes("GUANAY")
+        ? "GUANAY"
+        : focusUpper.includes("TEOPONTE")
+          ? "TEOPONTE"
+          : "LA_PAZ";
 
   const [operationSide, setOperationSide] = useState<OperationSide>(
     searchParams.get("side") === "SELL" ? "SELL" : "BUY",
@@ -206,6 +214,9 @@ export function CommercialPage() {
                 {([
                   ["LA_PAZ", "La Paz"],
                   ["APOLO", "Apolo"],
+                  ["MAPIRI", "Mapiri"],
+                  ["GUANAY", "Guanay"],
+                  ["TEOPONTE", "Teoponte"],
                   ["OTHER", "Otra"],
                 ] as const).map(([val, label]) => (
                   <button

@@ -8,7 +8,15 @@ import { commercialService } from "../services/commercialService";
 import { ApiError } from "../services/http";
 import type { SimulationOut } from "../types/api";
 
-type HistoryFilter = "ALL" | "BUY" | "SELL" | "LA_PAZ" | "APOLO";
+type HistoryFilter =
+  | "ALL"
+  | "BUY"
+  | "SELL"
+  | "LA_PAZ"
+  | "APOLO"
+  | "MAPIRI"
+  | "GUANAY"
+  | "TEOPONTE";
 
 const FILTER_OPTIONS: { id: HistoryFilter; label: string }[] = [
   { id: "ALL", label: "Todos" },
@@ -16,6 +24,9 @@ const FILTER_OPTIONS: { id: HistoryFilter; label: string }[] = [
   { id: "SELL", label: "Venta" },
   { id: "LA_PAZ", label: "La Paz" },
   { id: "APOLO", label: "Apolo" },
+  { id: "MAPIRI", label: "Mapiri" },
+  { id: "GUANAY", label: "Guanay" },
+  { id: "TEOPONTE", label: "Teoponte" },
 ];
 
 /** Historial de simulaciones en cards móviles con búsqueda, filtros rápidos y re-cotización. */
@@ -54,6 +65,9 @@ export function HistoryPage() {
       if (filter === "SELL" && s.operation_side !== "SELL") return false;
       if (filter === "LA_PAZ" && s.city_context !== "LA_PAZ") return false;
       if (filter === "APOLO" && s.city_context !== "APOLO") return false;
+      if (filter === "MAPIRI" && s.city_context !== "MAPIRI") return false;
+      if (filter === "GUANAY" && s.city_context !== "GUANAY") return false;
+      if (filter === "TEOPONTE" && s.city_context !== "TEOPONTE") return false;
       if (!q) return true;
       return (
         s.city_context.toLowerCase().includes(q) ||

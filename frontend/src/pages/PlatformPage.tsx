@@ -27,7 +27,7 @@ import {
   type PlatformTenantSummary,
   type PlatformUser,
 } from "../services/platformService";
-import type { PlanCatalog, PlanCode } from "../types/api";
+import type { CityFocus, PlanCatalog, PlanCode } from "../types/api";
 
 type TabId = "dashboard" | "tenants" | "users" | "plans" | "audit";
 
@@ -58,7 +58,7 @@ export function PlatformPage() {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
   const [legalName, setLegalName] = useState("");
-  const [cityFocus, setCityFocus] = useState<"La Paz" | "Apolo" | "Otro">("La Paz");
+  const [cityFocus, setCityFocus] = useState<CityFocus>("La Paz");
   const [planCode, setPlanCode] = useState<PlanCode>("PRO");
   const [ownerName, setOwnerName] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -327,11 +327,14 @@ export function PlatformPage() {
                   />
                   <select
                     value={cityFocus}
-                    onChange={(e) => setCityFocus(e.target.value as "La Paz" | "Apolo" | "Otro")}
+                    onChange={(e) => setCityFocus(e.target.value as CityFocus)}
                     className={inputClass}
                   >
                     <option value="La Paz">La Paz</option>
                     <option value="Apolo">Apolo</option>
+                    <option value="Mapiri">Mapiri</option>
+                    <option value="Guanay">Guanay</option>
+                    <option value="Teoponte">Teoponte</option>
                     <option value="Otro">Otro</option>
                   </select>
                   <select

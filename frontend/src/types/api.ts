@@ -168,7 +168,8 @@ export interface AlertEvent {
 }
 
 export type OperationSide = "BUY" | "SELL";
-export type CityContext = "LA_PAZ" | "APOLO" | "OTHER";
+export type CityFocus = "La Paz" | "Apolo" | "Mapiri" | "Guanay" | "Teoponte" | "Otro";
+export type CityContext = "LA_PAZ" | "APOLO" | "MAPIRI" | "GUANAY" | "TEOPONTE" | "OTHER";
 export type KaratCode = "24K" | "22K" | "18K" | "14K" | "10K";
 
 export interface CommercialCalculatePayload {

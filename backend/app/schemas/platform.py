@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 PlanLiteral = Literal["FREE", "BASIC", "PRO", "ENTERPRISE"]
+CityFocusLiteral = Literal["La Paz", "Apolo", "Mapiri", "Guanay", "Teoponte", "Otro"]
 
 
 class PlatformTenantCreateRequest(BaseModel):
@@ -16,7 +17,7 @@ class PlatformTenantCreateRequest(BaseModel):
     slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9-]+$")
     legal_name: str = Field(min_length=2, max_length=200)
     commercial_name: str = Field(min_length=2, max_length=200)
-    city_focus: Literal["La Paz", "Apolo", "Otro"] = "La Paz"
+    city_focus: CityFocusLiteral = "La Paz"
     plan_code: PlanLiteral = "PRO"
     owner_full_name: str = Field(min_length=2, max_length=160)
     owner_email: EmailStr
@@ -59,7 +60,7 @@ class PlatformTenantUpdateRequest(BaseModel):
 
     commercial_name: str | None = Field(default=None, min_length=2, max_length=200)
     legal_name: str | None = Field(default=None, min_length=2, max_length=200)
-    city_focus: Literal["La Paz", "Apolo", "Otro"] | None = None
+    city_focus: CityFocusLiteral | None = None
     plan_code: PlanLiteral | None = None
     expires_at: datetime | None = None
 

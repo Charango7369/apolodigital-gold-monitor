@@ -9,12 +9,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.pricing import ExchangeRateAppliedOut
 
+CityContextLiteral = Literal["LA_PAZ", "APOLO", "MAPIRI", "GUANAY", "TEOPONTE", "OTHER"]
+
 
 class CommercialCalculateRequest(BaseModel):
     """Entrada para cálculo inmediato o simulación comercial persistida."""
 
     operation_side: Literal["BUY", "SELL"] = "BUY"
-    city_context: Literal["LA_PAZ", "APOLO", "OTHER"] = "LA_PAZ"
+    city_context: CityContextLiteral = "LA_PAZ"
     weight_grams: Decimal = Field(gt=0, le=1_000_000)
     karat_code: Literal["24K", "22K", "18K", "14K", "10K"] | None = "24K"
     measured_purity: Decimal | None = Field(default=None, gt=0, le=1)
@@ -31,7 +33,7 @@ class CommercialCalculationOut(BaseModel):
     quote_id: UUID
     spot_oz_usd: Decimal
     operation_side: Literal["BUY", "SELL"]
-    city_context: Literal["LA_PAZ", "APOLO", "OTHER"]
+    city_context: CityContextLiteral
     weight_grams: Decimal
     karat_code: str | None
     purity_factor_used: Decimal

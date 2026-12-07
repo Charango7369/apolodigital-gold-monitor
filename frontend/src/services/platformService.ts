@@ -1,5 +1,5 @@
 import { apiRequest } from "./http";
-import type { PlanCode } from "../types/api";
+import type { CityFocus, PlanCode } from "../types/api";
 
 export interface PlatformTenantSummary {
   id: string;
@@ -81,7 +81,7 @@ export const platformService = {
       slug: string;
       legal_name: string;
       commercial_name: string;
-      city_focus: "La Paz" | "Apolo" | "Otro";
+      city_focus: CityFocus;
       plan_code: PlanCode;
       owner_full_name: string;
       owner_email: string;

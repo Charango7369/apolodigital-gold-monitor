@@ -14,7 +14,7 @@ class TenantCreateRequest(BaseModel):
     slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9-]+$")
     legal_name: str = Field(min_length=2, max_length=200)
     commercial_name: str = Field(min_length=2, max_length=200)
-    city_focus: Literal["La Paz", "Apolo", "Otro"] = "La Paz"
+    city_focus: Literal["La Paz", "Apolo", "Mapiri", "Guanay", "Teoponte", "Otro"] = "La Paz"
     owner_email: EmailStr
     owner_full_name: str = Field(min_length=2, max_length=160)
     owner_password: str = Field(min_length=10, max_length=128)
