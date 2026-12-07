@@ -119,7 +119,11 @@ export function LoginPage() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl opacity-75 transition hover:opacity-100"
+                className={`absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl transition ${
+                  sunlight
+                    ? "text-slate-700 hover:bg-slate-100"
+                    : "text-[#c8deff] hover:bg-blue-500/20 hover:text-white"
+                }`}
               >
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>

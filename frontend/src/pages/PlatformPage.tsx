@@ -606,7 +606,11 @@ export function PlatformPage() {
                       type="button"
                       onClick={() => setShowManualPassword((v) => !v)}
                       aria-label={showManualPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                      className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg opacity-75 hover:opacity-100"
+                      className={`absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg transition ${
+                        sunlight
+                          ? "text-slate-700 hover:bg-slate-100"
+                          : "text-[#c8deff] hover:bg-blue-500/20 hover:text-white"
+                      }`}
                     >
                       {showManualPassword ? (
                         <EyeOff className="h-4 w-4" />
